@@ -1,3 +1,4 @@
+from curses import window
 from socket import socket, AF_INET, SOCK_STREAM
 from threading import Thread
 from customtkinter import *
@@ -38,6 +39,36 @@ player = Player()
 food = [Ball_enemty() for _ in range(20)]
 font = pg.font.Font(None, 24)
 other, running, lose = [], True, False
+
+def recv_loop():
+    global other, lose
+    buf =""
+    while running:
+        try:
+            chunk = sock.recv(4096).decode()
+            if not chunk: break
+            buf += chunk
+            while '\n' in buf:
+                line, buf = buf.split('\n', 1)
+                if line =="LOSE":
+                    lose = TRUE
+                elif line.startswith("GROW:"):
+                    player.size += int(line[5:])
+                elif line:
+                    other = [list(map(int, p.split(',')[:4]))+[p.split(',')[4]] 
+                             for p in line.split('|') if len(p.split(','))==5]
+        except: pass
+Thread(target=recv_loop, daemon=True).start()    
+while running:
+    for e in pg.event.get():
+        if e.type == pg.QUIT:
+            running = False
+        window.fill('red')
+        for pid, px, py, pr, pname in other:
+            if pid !=my_id:
+                pg.draw.circle(window, (0, 120, 255),
+                              (px, py), pr)
+
 
 
 
